@@ -50,9 +50,9 @@ begin
     raise exception 'voting is closed' using errcode = 'P0001';
   end if;
 
-  -- nanoid-like server-side token (32 url-safe chars)
-  v_token := encode(gen_random_bytes(24), 'base64');
-  v_token := replace(replace(replace(v_token, '+', '-'), '/', '_'), '=', '');
+  -- token from two random UUIDs, url-safe (no pgcrypto required)
+  v_token := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
+  v_token := substring(v_token, 1, 40);
 
   insert into participants (tier_list_id, display_name, session_token)
   values (v_tier_list_id, v_name, v_token);
