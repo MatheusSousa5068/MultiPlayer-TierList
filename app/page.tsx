@@ -127,7 +127,7 @@ function FeatureBlob({
     <div
       className={`relative overflow-hidden rounded-[2rem] ${color} p-6 ring-2 ring-foreground/10`}
     >
-      <div className="absolute -right-4 -top-4 flex size-16 items-center justify-center rounded-full bg-white text-xl font-extrabold ring-2 ring-foreground/10">
+      <div className="absolute -right-4 -top-4 flex size-16 items-center justify-center rounded-full bg-white text-xl font-extrabold text-foreground ring-2 ring-foreground/10">
         {n}
       </div>
       <h3 className="mt-2 text-2xl font-extrabold tracking-tight">{title}</h3>
