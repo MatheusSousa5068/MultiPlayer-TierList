@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+/*
+  Theme: bright, joyful, SuperHi-inspired.
+  Cream background, indigo-blue primary, accent palette of pink/yellow/orange/
+  green/sky for hero shapes and section "blobs". Pill-shaped controls,
+  light-only.
+*/
+
+:root {
+  /* App canvas */
+  --background: #fff7eb;          /* warm cream */
+  --foreground: #14142b;          /* near-black indigo */
+
+  /* Surface (cards, panels) */
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+
+  --popover: #ffffff;
+  --popover-foreground: var(--foreground);
+
+  /* Brand / primary action */
+  --primary: #2f2bff;             /* electric indigo */
+  --primary-foreground: #ffffff;
+
+  --secondary: #ffe27a;           /* warm yellow */
+  --secondary-foreground: #14142b;
+
+  --muted: #f5ecda;               /* soft cream-tinted neutral */
+  --muted-foreground: #5a5675;
+
+  --accent: #ffd1e0;              /* soft pink */
+  --accent-foreground: #14142b;
+
+  --destructive: #e11d48;
+  --destructive-foreground: #ffffff;
+
+  --border: #1d1d3f1a;            /* indigo @ 10% */
+  --input: #1d1d3f33;
+  --ring: #2f2bff;
+
+  --radius: 1.25rem;              /* chunky default radius */
+
+  /* App palette — used by decorative blobs, tier defaults, section bgs */
+  --color-pink:   #ff7ab6;
+  --color-yellow: #ffd23f;
+  --color-orange: #ff7a45;
+  --color-green:  #2ecc71;
+  --color-sky:    #7dd3fc;
+  --color-violet: #8b5cf6;
+  --color-blue:   #2f2bff;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-brand-pink: var(--color-pink);
+  --color-brand-yellow: var(--color-yellow);
+  --color-brand-orange: var(--color-orange);
+  --color-brand-green: var(--color-green);
+  --color-brand-sky: var(--color-sky);
+  --color-brand-violet: var(--color-violet);
+  --color-brand-blue: var(--color-blue);
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.75rem;
+  --radius-2xl: 2.25rem;
+
+  --font-sans: var(--font-display);
+  --font-display: var(--font-display);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-display), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Headings get the display font with tighter tracking */
+h1, h2, h3, h4 {
+  letter-spacing: -0.02em;
+}
+
+/* Utility: subtle dotted texture for hero backgrounds */
+.bg-dots {
+  background-image: radial-gradient(rgba(20, 20, 43, 0.08) 1px, transparent 1px);
+  background-size: 18px 18px;
+}

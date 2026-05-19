@@ -1,0 +1,5 @@
+onlyBuiltDependencies:
+  - sharp
+  - msw
+ignoredBuiltDependencies:
+  - unrs-resolver
