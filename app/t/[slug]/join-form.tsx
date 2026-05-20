@@ -14,14 +14,14 @@ export function JoinForm({
   slug: string;
   onJoined: (token: string, participantId: string, displayName: string) => void;
 }) {
-  const [name, setName] = useState("");
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
-    const trimmed = name.trim();
+    const form = e.currentTarget;
+    const trimmed = (new FormData(form).get("display_name") as string ?? "").trim();
     if (!trimmed) return;
 
     startTransition(async () => {
@@ -30,8 +30,12 @@ export function JoinForm({
         "join_tier_list",
         { p_slug: slug, p_display_name: trimmed }
       );
-      if (joinErr || !token) {
-        setError(joinErr?.message ?? "Could not join");
+      if (joinErr) {
+        setError(joinErr.message);
+        return;
+      }
+      if (!token) {
+        setError("join_tier_list returned no token");
         return;
       }
       const { data: rows, error: getErr } = await supabase.rpc(
@@ -62,11 +66,9 @@ export function JoinForm({
             <Label htmlFor="display_name">Display name</Label>
             <Input
               id="display_name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              name="display_name"
               required
               maxLength={40}
-              autoFocus
               autoComplete="off"
               placeholder="e.g. Alex"
             />
@@ -77,7 +79,7 @@ export function JoinForm({
           <Button
             type="submit"
             className="w-full"
-            disabled={pending || !name.trim()}
+            disabled={pending}
           >
             {pending ? "Joining…" : "Join"}
           </Button>

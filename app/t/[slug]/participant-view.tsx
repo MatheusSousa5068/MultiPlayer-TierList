@@ -54,101 +54,99 @@ export function ParticipantView({
   items: ItemRow[];
 }) {
   const supabase = useMemo(() => createClient(), []);
-  // Always start "loading" on the client — avoids hydration mismatches from
-  // clock skew between server render and client mount.
-  const [phase, setPhase] = useState<Phase>({ kind: "loading" });
+
+  // Phase is initialised synchronously so there's no loading flicker and no
+  // Strict-Mode double-effect problem. localStorage is safe here because this
+  // is a Client Component — it only runs in the browser.
+  const [phase, setPhase] = useState<Phase>(
+    isClosed(tierList) ? { kind: "closed" } : { kind: "join" }
+  );
+
   const [placements, setPlacements] = useState<Record<string, string | null>>(
     () => Object.fromEntries(items.map((it) => [it.id, null]))
   );
   const tokenRef = useRef<string | null>(null);
 
-  // Hydration: runs once on mount. Checks localStorage for a saved token,
-  // validates it with get_my_participant, and restores rankings if found.
+  // After hydration, check localStorage for a saved token and switch to loading.
   useEffect(() => {
-    if (isClosed(tierList)) {
-      setPhase({ kind: "closed" });
-      return;
-    }
+    if (isClosed(tierList)) return;
+    if (readToken(tierList.slug)) setPhase({ kind: "loading" });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-    const token = readToken(tierList.slug);
-    if (!token) {
-      setPhase({ kind: "join" });
-      return;
-    }
+  // Only runs when we found a token in localStorage (phase starts as "loading").
+  // Validates the token with the DB and restores existing rankings.
+  useEffect(() => {
+    if (phase.kind !== "loading") return;
 
+    const token = readToken(tierList.slug)!;
     let cancelled = false;
     tokenRef.current = token;
 
     Promise.resolve(
       supabase.rpc("get_my_participant", { p_session_token: token })
     ).then(({ data, error }) => {
-        if (cancelled) return;
-        if (error) {
-          toast.error(error.message);
-          setPhase({ kind: "join" });
-          return;
-        }
-        const row = data?.[0];
-        if (!row) {
-          clearToken(tierList.slug);
-          tokenRef.current = null;
-          setPhase({ kind: "join" });
-          return;
-        }
-        if (row.kicked) {
-          clearToken(tierList.slug);
-          tokenRef.current = null;
-          setPhase({ kind: "kicked" });
-          return;
-        }
-        if (row.closed) {
-          setPhase({ kind: "closed" });
-          return;
-        }
-        // reason: get_my_rankings is migration 0006 — types may not include it
-        // until the user regenerates database.types.ts. Cast keeps tsc happy.
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        Promise.resolve((supabase.rpc as any)("get_my_rankings", { p_session_token: token }))
-          .then(
-            (rankRes: { data: { item_id: string; tier_id: string }[] | null; error: { message: string } | null }) => {
-              if (cancelled) return;
-              if (rankRes.error) {
-                toast.error(rankRes.error.message);
-              } else {
-                const map: Record<string, string | null> = Object.fromEntries(
-                  items.map((it) => [it.id, null])
-                );
-                for (const r of rankRes.data ?? []) {
-                  map[r.item_id] = r.tier_id;
-                }
-                setPlacements(map);
+      if (cancelled) return;
+      if (error) {
+        toast.error(error.message);
+        setPhase({ kind: "join" });
+        return;
+      }
+      const row = data?.[0];
+      if (!row) {
+        clearToken(tierList.slug);
+        tokenRef.current = null;
+        setPhase({ kind: "join" });
+        return;
+      }
+      if (row.kicked) {
+        clearToken(tierList.slug);
+        tokenRef.current = null;
+        setPhase({ kind: "kicked" });
+        return;
+      }
+      if (row.closed) {
+        setPhase({ kind: "closed" });
+        return;
+      }
+      // reason: get_my_rankings is migration 0006 — types may not include it
+      // until the user regenerates database.types.ts. Cast keeps tsc happy.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      Promise.resolve((supabase.rpc as any)("get_my_rankings", { p_session_token: token }))
+        .then(
+          (rankRes: { data: { item_id: string; tier_id: string }[] | null; error: { message: string } | null }) => {
+            if (cancelled) return;
+            if (!rankRes.error) {
+              const map: Record<string, string | null> = Object.fromEntries(
+                items.map((it) => [it.id, null])
+              );
+              for (const r of rankRes.data ?? []) {
+                map[r.item_id] = r.tier_id;
               }
-              setPhase({
-                kind: "active",
-                participantId: row.participant_id,
-                displayName: row.display_name,
-              });
+              setPlacements(map);
             }
-          )
-          .catch(() => {
-            if (!cancelled) {
-              setPhase({
-                kind: "active",
-                participantId: row.participant_id,
-                displayName: row.display_name,
-              });
-            }
-          });
-      })
-      .catch(() => {
-        if (!cancelled) setPhase({ kind: "join" });
-      });
+            setPhase({
+              kind: "active",
+              participantId: row.participant_id,
+              displayName: row.display_name,
+            });
+          }
+        )
+        .catch(() => {
+          if (!cancelled) {
+            setPhase({
+              kind: "active",
+              participantId: row.participant_id,
+              displayName: row.display_name,
+            });
+          }
+        });
+    }).catch(() => {
+      if (!cancelled) setPhase({ kind: "join" });
+    });
 
-    return () => {
-      cancelled = true;
-    };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    return () => { cancelled = true; };
+  }, [phase.kind, supabase, tierList, items]);
 
   // Auto-flip to closed if the deadline passes while the user is on the page.
   useEffect(() => {
