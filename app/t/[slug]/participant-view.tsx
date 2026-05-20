@@ -50,12 +50,14 @@ export function ParticipantView({
   tiers,
   items,
   resultPlacements,
+  itemScores,
   participantCount,
 }: {
   tierList: TierListRow;
   tiers: TierRow[];
   items: ItemRow[];
   resultPlacements: Record<string, string> | null;
+  itemScores: Record<string, { controversy: number }>;
   participantCount: number;
 }) {
   const supabase = useMemo(() => createClient(), []);
@@ -184,6 +186,7 @@ export function ParticipantView({
         tiers={tiers}
         items={items}
         resultPlacements={resultPlacements}
+        itemScores={itemScores}
         participantCount={participantCount}
       />
     );
@@ -261,12 +264,14 @@ function ClosedScreen({
   tiers,
   items,
   resultPlacements,
+  itemScores,
   participantCount,
 }: {
   tierList: TierListRow;
   tiers: TierRow[];
   items: ItemRow[];
   resultPlacements: Record<string, string> | null;
+  itemScores: Record<string, { controversy: number }>;
   participantCount: number;
 }) {
   return (
@@ -296,6 +301,7 @@ function ClosedScreen({
           tiers={tiers}
           items={items}
           placements={resultPlacements}
+          itemScores={itemScores}
           participantCount={participantCount}
         />
       ) : null}
