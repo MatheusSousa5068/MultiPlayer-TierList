@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { aggregateAveragePosition, type RankingRow } from "@/lib/aggregate";
 import { ParticipantView } from "./participant-view";
 
 export const metadata = { title: "Tier list" };
@@ -35,12 +36,41 @@ export default async function PublicTierListPage({
       .order("position", { ascending: true }),
   ]);
 
+  // Fetch and aggregate results only when the list is closed
+  let resultPlacements: Record<string, string> | null = null;
+  let participantCount = 0;
+  if (tierList.closed_at) {
+    // reason: get_results is migration 0007 — may not be in database.types.ts yet
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: rawRankings } = await (supabase.rpc as any)("get_results", {
+      p_tier_list_id: tierList.id,
+    });
+    if (rawRankings?.length) {
+      const rankings: RankingRow[] = rawRankings.map(
+        (r: { participant_id: string; item_id: string; tier_id: string }) => ({
+          participantId: r.participant_id,
+          itemId: r.item_id,
+          tierId: r.tier_id,
+        })
+      );
+      const result = aggregateAveragePosition(
+        rankings,
+        tiers ?? [],
+        items ?? []
+      );
+      resultPlacements = result.placements;
+      participantCount = result.participantCount;
+    }
+  }
+
   return (
     <main className="container mx-auto max-w-5xl flex-1 p-4 sm:p-6">
       <ParticipantView
         tierList={tierList}
         tiers={tiers ?? []}
         items={items ?? []}
+        resultPlacements={resultPlacements}
+        participantCount={participantCount}
       />
     </main>
   );

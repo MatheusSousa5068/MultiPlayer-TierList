@@ -8,6 +8,7 @@ import { clearToken, readToken, writeToken } from "@/lib/participant-token";
 import { JoinForm } from "./join-form";
 import { TierBoard } from "./tier-board";
 import { CountdownTimer } from "./countdown-timer";
+import { ResultsBoard } from "./results-board";
 
 export type TierRow = {
   id: string;
@@ -48,10 +49,14 @@ export function ParticipantView({
   tierList,
   tiers,
   items,
+  resultPlacements,
+  participantCount,
 }: {
   tierList: TierListRow;
   tiers: TierRow[];
   items: ItemRow[];
+  resultPlacements: Record<string, string> | null;
+  participantCount: number;
 }) {
   const supabase = useMemo(() => createClient(), []);
 
@@ -173,7 +178,15 @@ export function ParticipantView({
   );
 
   if (phase.kind === "closed") {
-    return <ClosedScreen tierList={tierList} />;
+    return (
+      <ClosedScreen
+        tierList={tierList}
+        tiers={tiers}
+        items={items}
+        resultPlacements={resultPlacements}
+        participantCount={participantCount}
+      />
+    );
   }
   if (phase.kind === "kicked") {
     return <KickedScreen tierList={tierList} />;
@@ -243,26 +256,50 @@ function Header({
   );
 }
 
-function ClosedScreen({ tierList }: { tierList: TierListRow }) {
+function ClosedScreen({
+  tierList,
+  tiers,
+  items,
+  resultPlacements,
+  participantCount,
+}: {
+  tierList: TierListRow;
+  tiers: TierRow[];
+  items: ItemRow[];
+  resultPlacements: Record<string, string> | null;
+  participantCount: number;
+}) {
   return (
-    <Card className="relative my-8 overflow-hidden">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-brand-yellow opacity-80"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -bottom-10 -left-10 size-32 rounded-full bg-brand-sky opacity-80"
-      />
-      <CardContent className="relative space-y-2 p-10 text-center">
-        <h1 className="text-3xl font-extrabold tracking-tight">
-          {tierList.title}
-        </h1>
-        <p className="text-base text-muted-foreground">
-          Voting is closed. Final results will appear here.
-        </p>
-      </CardContent>
-    </Card>
+    <div className="my-8 space-y-6">
+      <Card className="relative overflow-hidden">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-brand-yellow opacity-80"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -bottom-10 -left-10 size-32 rounded-full bg-brand-sky opacity-80"
+        />
+        <CardContent className="relative space-y-2 p-10 text-center">
+          <h1 className="text-3xl font-extrabold tracking-tight">
+            {tierList.title}
+          </h1>
+          <p className="text-base text-muted-foreground">
+            Voting is closed.{" "}
+            {resultPlacements ? "Here are the final results." : "Results will appear here once tallied."}
+          </p>
+        </CardContent>
+      </Card>
+
+      {resultPlacements ? (
+        <ResultsBoard
+          tiers={tiers}
+          items={items}
+          placements={resultPlacements}
+          participantCount={participantCount}
+        />
+      ) : null}
+    </div>
   );
 }
 

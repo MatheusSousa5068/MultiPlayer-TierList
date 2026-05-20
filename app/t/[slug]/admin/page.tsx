@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { aggregateAveragePosition, type RankingRow } from "@/lib/aggregate";
 import {
   Card,
   CardContent,
@@ -9,6 +10,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { DecorativeShapes } from "@/components/decorative-shapes";
+import { EndVotingButton } from "./end-voting-button";
+import { ResultsBoard } from "../results-board";
 
 export const metadata = { title: "Admin · tier list" };
 
@@ -32,13 +35,46 @@ export default async function TierListAdminPage({
 
   const { data: tierList } = await supabase
     .from("tier_lists")
-    .select("id, slug, owner_id, title, description, closes_at, closed_at")
+    .select("id, slug, owner_id, title, description, aggregation_method, closes_at, closed_at")
     .eq("slug", slug)
     .maybeSingle();
 
   if (!tierList) notFound();
-  if (tierList.owner_id !== user.id) {
-    notFound();
+  if (tierList.owner_id !== user.id) notFound();
+
+  const [{ data: tiers }, { data: items }] = await Promise.all([
+    supabase
+      .from("tiers")
+      .select("id, label, color, position")
+      .eq("tier_list_id", tierList.id)
+      .order("position", { ascending: true }),
+    supabase
+      .from("items")
+      .select("id, label, image_url, position")
+      .eq("tier_list_id", tierList.id)
+      .order("position", { ascending: true }),
+  ]);
+
+  let resultPlacements: Record<string, string> | null = null;
+  let participantCount = 0;
+  if (tierList.closed_at) {
+    // reason: get_results is migration 0007 — may not be in database.types.ts yet
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: rawRankings } = await (supabase.rpc as any)("get_results", {
+      p_tier_list_id: tierList.id,
+    });
+    if (rawRankings?.length) {
+      const rankings: RankingRow[] = rawRankings.map(
+        (r: { participant_id: string; item_id: string; tier_id: string }) => ({
+          participantId: r.participant_id,
+          itemId: r.item_id,
+          tierId: r.tier_id,
+        })
+      );
+      const result = aggregateAveragePosition(rankings, tiers ?? [], items ?? []);
+      resultPlacements = result.placements;
+      participantCount = result.participantCount;
+    }
   }
 
   const publicHref = `/t/${tierList.slug}`;
@@ -70,6 +106,7 @@ export default async function TierListAdminPage({
 
       {/* Content */}
       <div className="container mx-auto max-w-4xl space-y-8 p-6 pb-10">
+        {/* Share card */}
         <Card className="relative overflow-hidden">
           <div
             aria-hidden
@@ -94,10 +131,47 @@ export default async function TierListAdminPage({
           </CardContent>
         </Card>
 
-        <p className="text-sm text-muted-foreground">
-          Live participants, kicks, and &ldquo;end voting now&rdquo; controls land
-          here in Phase 5.
-        </p>
+        {/* Voting controls */}
+        <Card className="relative overflow-hidden">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -right-10 -top-10 size-32 rounded-full bg-brand-pink opacity-60"
+          />
+          <CardHeader className="relative">
+            <CardTitle className="text-2xl">Voting</CardTitle>
+            <CardDescription className="text-base">
+              {tierList.closed_at
+                ? "Voting has ended."
+                : `Closes ${new Date(tierList.closes_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="relative">
+            <EndVotingButton
+              tierListId={tierList.id}
+              initialClosedAt={tierList.closed_at}
+            />
+          </CardContent>
+        </Card>
+
+        {/* Results */}
+        {resultPlacements ? (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-2xl">Results</CardTitle>
+              <CardDescription className="text-base">
+                Aggregated from {participantCount} participant{participantCount !== 1 ? "s" : ""}.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ResultsBoard
+                tiers={tiers ?? []}
+                items={items ?? []}
+                placements={resultPlacements}
+                participantCount={participantCount}
+              />
+            </CardContent>
+          </Card>
+        ) : null}
       </div>
     </main>
   );
