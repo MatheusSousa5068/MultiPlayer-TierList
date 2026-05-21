@@ -13,11 +13,11 @@ export default async function Home() {
   const createHref = user ? "/create" : "/login?next=/create";
 
   return (
-    <>
-      <section className="relative isolate overflow-hidden">
+    <div className="flex flex-col md:h-screen md:overflow-hidden">
+      <section className="relative isolate overflow-hidden flex-1 flex flex-col justify-center">
         <DecorativeShapes />
         <div className="bg-dots absolute inset-0 -z-10" />
-        <div className="container mx-auto max-w-5xl px-6 py-24 md:py-32">
+        <div className="container mx-auto max-w-5xl px-6 py-10 md:py-14">
           <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
             <span className="mb-6 inline-flex items-center gap-2 rounded-full bg-white/70 px-4 py-1.5 text-sm font-semibold ring-2 ring-foreground/10">
               <span className="inline-block size-2 rounded-full bg-brand-green" />
@@ -60,7 +60,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="px-6 pb-16">
+      <section className="px-6 pb-6">
         <div className="container mx-auto grid max-w-5xl gap-6 md:grid-cols-3">
           <FeatureBlob
             color="bg-brand-sky"
@@ -83,9 +83,9 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="px-6 pb-24">
+      <section className="px-6 pb-8">
         <div className="container mx-auto max-w-2xl">
-          <div className="relative overflow-hidden rounded-[2.5rem] bg-brand-pink p-8 ring-2 ring-foreground/10 md:p-12">
+          <div className="relative overflow-hidden rounded-[2.5rem] bg-brand-pink p-6 ring-2 ring-foreground/10 md:p-8">
             <div
               aria-hidden
               className="pointer-events-none absolute -right-6 -top-6 size-32 rounded-full bg-brand-yellow opacity-90"
@@ -108,7 +108,7 @@ export default async function Home() {
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }
 
