@@ -5,8 +5,22 @@ This file is read at the start of every Claude Code session. Keep it tight and c
 ## Project
 Multiplayer tier list app. Admin creates a tier list, shares a public link, anonymous participants rank items by drag-and-drop, results aggregate when the voting window closes. Full spec in `SPEC.md`. Build plan in `PLAN.md`.
 
+## Development subagents
+Spawn the right subagent for each task type — see `.claude/rules/development.md` for the full routing table.
+
+| Agent | Model | When to use |
+|-------|-------|-------------|
+| `file-explorer` | Haiku | Find files, grep symbols, read source |
+| `doc-reader` | Haiku | Read specs, plans, migration history |
+| `test-runner` | Haiku | `pnpm tsc`, `pnpm build`, log interpretation |
+| `implementer` | Sonnet | Write code, fix bugs, new features |
+| `code-reviewer` | Sonnet | Review after changes |
+| `rls-reviewer` | Sonnet | Audit every SQL migration diff |
+
+**Always run `vercel deploy --prod` after every code change.**
+
 ## Stack — do not substitute without asking
-- **Next.js 14+** (App Router, TypeScript, React Server Components where it makes sense)
+- **Next.js 16** (App Router, TypeScript, React Server Components where it makes sense)
 - **Tailwind CSS** + **shadcn/ui** for UI primitives
 - **Supabase** for Postgres, Auth, Storage, Realtime — no separate backend
 - **@dnd-kit** for drag and drop (works on touch — required)
@@ -45,4 +59,6 @@ Multiplayer tier list app. Admin creates a tier list, shares a public link, anon
 - When something in this file becomes wrong or out of date, edit it.
 
 ## Things that have bitten us before
-- (Empty for now — add gotchas here as they come up. Examples: "dnd-kit needs `touch-action: none` on draggable elements for mobile", "Supabase Realtime requires explicit `replica identity full` on tables you want full row payloads from".)
+- dnd-kit needs `touch-action: none` on draggable elements for mobile.
+- Supabase Realtime requires explicit `replica identity full` on tables you want full row payloads from.
+- `middleware.ts` is deprecated in Next.js 16 — rename to `proxy.ts` in Phase 8.
